@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useMemo, useState } from 'react';
+import { ChangeEvent, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Briefcase,
@@ -43,6 +43,7 @@ const toDateKey = (date: Date) => {
   return `${year}-${month}-${day}`;
 };
 const nowStamp = () => new Date().toLocaleString('sv-SE', { hour12: false }).slice(0, 16);
+const avatarFor = (name: string) => `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=00205B&color=fff&size=200`;
 
 const emptyEvent = (date: string): EditableEvent => ({
   status: 'LEAVE',
@@ -87,6 +88,7 @@ export default function App() {
   const [currentMonth, setCurrentMonth] = useState(new Date(2026, 4, 1));
   const [showDaySheet, setShowDaySheet] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EditableEvent | null>(null);
+  const profileInputRef = useRef<HTMLInputElement>(null);
 
   const allMembers = useMemo(() => [user, ...members], [user, members]);
   const selectedDateKey = toDateKey(selectedDate);
@@ -164,6 +166,19 @@ export default function App() {
     setEvents((prev) => prev.filter((event) => event.id !== editingEvent.id));
     setEditingEvent(null);
     setView('calendar');
+  };
+
+  const updateProfileImage = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      setUser((prev) => ({ ...prev, profileImage: reader.result }));
+      event.target.value = '';
+    };
+    reader.readAsDataURL(file);
   };
 
   const renderBottomNav = () => {
@@ -478,7 +493,7 @@ export default function App() {
           return (
             <article key={member.id} className="rounded-2xl bg-white p-4 ring-1 ring-outline-variant">
               <div className="flex gap-4">
-                <img src={member.profileImage} alt="" className="h-16 w-16 rounded-xl object-cover" />
+                <img src={member.profileImage || avatarFor(member.name)} alt="" className="h-16 w-16 rounded-xl object-cover" />
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex items-center justify-between">
                     <b className="text-lg">{member.name}</b>
@@ -502,11 +517,35 @@ export default function App() {
       {renderHeader('설정')}
       <main className="space-y-5 p-4 pb-24">
         <section className="flex items-center gap-4 rounded-2xl bg-white p-5 ring-1 ring-outline-variant">
-          <img src={user.profileImage} alt="" className="h-20 w-20 rounded-2xl object-cover" />
-          <div>
+          <div className="relative shrink-0">
+            <img src={user.profileImage || avatarFor(user.name)} alt="" className="h-20 w-20 rounded-2xl object-cover ring-1 ring-outline-variant" />
+            <button
+              onClick={() => profileInputRef.current?.click()}
+              className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white shadow-lg"
+              aria-label="프로필 사진 추가"
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+          <div className="min-w-0 flex-1">
             <h2 className="text-xl font-bold">{user.name} {user.rank}</h2>
             <p className="text-sm text-on-surface/60">{user.team}</p>
+            <div className="mt-3 flex gap-2">
+              <button
+                onClick={() => profileInputRef.current?.click()}
+                className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white"
+              >
+                사진 추가
+              </button>
+              <button
+                onClick={() => setUser((prev) => ({ ...prev, profileImage: undefined }))}
+                className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold text-on-surface/70"
+              >
+                사진 삭제
+              </button>
+            </div>
           </div>
+          <input ref={profileInputRef} type="file" accept="image/*" onChange={updateProfileImage} className="hidden" />
         </section>
         <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-outline-variant">
           {[
