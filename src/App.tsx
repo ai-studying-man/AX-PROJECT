@@ -32,7 +32,7 @@ import {
 import { DutyEvent, DutyStatus, STATUS_CONFIG } from './types';
 import { MOCK_EVENTS, MOCK_MEMBERS, MOCK_ORG, MOCK_USER } from './mockData';
 
-type View = 'verify' | 'org' | 'dash' | 'calendar' | 'members' | 'settings' | 'edit';
+type View = 'verify' | 'realName' | 'org' | 'dash' | 'calendar' | 'members' | 'settings' | 'edit';
 type EditableEvent = Omit<DutyEvent, 'id' | 'memberId' | 'memberName' | 'updatedAt'> & { id?: string };
 
 const today = new Date(2026, 4, 21);
@@ -88,6 +88,8 @@ export default function App() {
   const [currentMonth, setCurrentMonth] = useState(new Date(2026, 4, 1));
   const [showDaySheet, setShowDaySheet] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EditableEvent | null>(null);
+  const [institutionCode, setInstitutionCode] = useState('DAPA');
+  const [realName, setRealName] = useState(MOCK_USER.name);
   const profileInputRef = useRef<HTMLInputElement>(null);
 
   const allMembers = useMemo(() => [user, ...members], [user, members]);
@@ -182,7 +184,7 @@ export default function App() {
   };
 
   const renderBottomNav = () => {
-    if (['verify', 'edit'].includes(view)) return null;
+    if (['verify', 'realName', 'edit'].includes(view)) return null;
     const items: Array<{ id: View; label: string; icon: typeof Home }> = [
       { id: 'dash', label: '홈', icon: Home },
       { id: 'calendar', label: '달력', icon: Calendar },
@@ -223,15 +225,64 @@ export default function App() {
       <p className="mb-8 text-center text-sm text-on-surface/70">인증된 직원만 팀 근무 일정을 확인할 수 있습니다.</p>
       <div className="mb-6 w-full rounded-2xl bg-white p-5 shadow-sm ring-1 ring-outline-variant">
         <label className="mb-2 block text-sm font-bold">기관 코드</label>
-        <input className="mb-3 h-12 w-full rounded-xl border border-outline-variant px-4" defaultValue="DAPA" />
+        <input
+          className="mb-3 h-12 w-full rounded-xl border border-outline-variant px-4"
+          value={institutionCode}
+          onChange={(event) => setInstitutionCode(event.target.value)}
+          placeholder="DAPA"
+        />
         <p className="mb-5 flex items-center gap-2 text-xs text-on-surface/60">
           <Info size={14} /> 기관 인증코드는 관리자에게 문의하세요.
         </p>
-        <button onClick={() => setView('org')} className="h-12 w-full rounded-xl bg-primary text-sm font-bold text-white">
-          인증 후 과/팀 선택
+        <button
+          onClick={() => setView('realName')}
+          disabled={institutionCode.trim().toUpperCase() !== 'DAPA'}
+          className="h-12 w-full rounded-xl bg-primary text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          기관 코드 인증
         </button>
       </div>
       <p className="text-xs text-on-surface/50">카카오톡 로그인 후 방위사업청 인증이 필요합니다.</p>
+    </main>
+  );
+
+  const renderRealName = () => (
+    <main className="flex min-h-screen flex-col justify-center px-6">
+      <button onClick={() => setView('verify')} className="absolute left-4 top-5 rounded-lg p-2 text-primary">
+        <ChevronLeft />
+      </button>
+      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-white">
+        <UserCheck size={32} />
+      </div>
+      <h1 className="mb-2 text-3xl font-bold text-primary">실명 확인</h1>
+      <p className="mb-8 text-sm leading-6 text-on-surface/70">
+        팀 근무 현황은 실명 기준으로 표시됩니다. 실제 이름을 입력한 뒤 소속 팀을 선택하세요.
+      </p>
+      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-outline-variant">
+        <label className="mb-2 block text-sm font-bold">실명</label>
+        <input
+          className="mb-3 h-12 w-full rounded-xl border border-outline-variant px-4"
+          value={realName}
+          onChange={(event) => setRealName(event.target.value)}
+          placeholder="예: 정연호"
+        />
+        <p className="mb-5 flex items-center gap-2 text-xs text-on-surface/60">
+          <Info size={14} /> 입력한 실명은 팀 캘린더와 팀원 현황에 표시됩니다.
+        </p>
+        <button
+          onClick={() => {
+            const nextName = realName.trim();
+            if (!nextName) return;
+            setUser((prev) => ({ ...prev, name: nextName }));
+            setEvents((prev) => prev.map((event) => event.memberId === user.id ? { ...event, memberName: nextName } : event));
+            setView('org');
+          }}
+          disabled={!realName.trim()}
+          className="h-12 w-full rounded-xl bg-primary text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          소속 팀 선택으로 이동
+        </button>
+      </section>
     </main>
   );
 
@@ -643,6 +694,7 @@ export default function App() {
 
   const content = {
     verify: renderVerify,
+    realName: renderRealName,
     org: renderOrg,
     dash: renderDash,
     calendar: renderCalendar,
