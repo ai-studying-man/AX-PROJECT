@@ -17,10 +17,24 @@ export interface Member {
   profileImage?: string;
 }
 
+export interface DutyEvent {
+  id: string;
+  memberId: string;
+  memberName: string;
+  status: Exclude<DutyStatus, 'OFFICE'>;
+  date: string;
+  startTime: string;
+  endTime: string;
+  location?: string;
+  reason?: string;
+  memo?: string;
+  updatedAt: string;
+}
+
 export interface Team {
   id: string;
   name: string;
-  members: string[]; // Member IDs
+  members: string[];
 }
 
 export interface Department {
@@ -35,10 +49,10 @@ export interface Division {
   departments: Department[];
 }
 
-export const STATUS_CONFIG: Record<DutyStatus, { label: string; color: string; icon: string }> = {
-  OFFICE: { label: '사무실', color: 'bg-status-office', icon: 'UserCheck' },
-  LEAVE: { label: '연가', color: 'bg-status-leave', icon: 'Plane' },
-  TRIP: { label: '출장', color: 'bg-status-trip', icon: 'Briefcase' },
-  OUTING: { label: '외출', color: 'bg-status-outing', icon: 'LogOut' },
-  OTHERS: { label: '기타', color: 'bg-status-others', icon: 'MoreHorizontal' },
+export const STATUS_CONFIG: Record<DutyStatus, { label: string; color: string; textColor: string; bgColor: string }> = {
+  OFFICE: { label: '사무실', color: 'bg-status-office', textColor: 'text-status-office', bgColor: 'bg-status-office/10' },
+  LEAVE: { label: '연가', color: 'bg-status-leave', textColor: 'text-status-leave', bgColor: 'bg-status-leave/10' },
+  TRIP: { label: '출장', color: 'bg-status-trip', textColor: 'text-status-trip', bgColor: 'bg-status-trip/10' },
+  OUTING: { label: '외출', color: 'bg-status-outing', textColor: 'text-status-outing', bgColor: 'bg-status-outing/10' },
+  OTHERS: { label: '기타', color: 'bg-status-others', textColor: 'text-status-others', bgColor: 'bg-status-others/10' },
 };
